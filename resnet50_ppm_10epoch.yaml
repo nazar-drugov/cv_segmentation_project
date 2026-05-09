@@ -1,0 +1,55 @@
+# ResNet50dilated + PPM_deepsup — 10-epoch training from ImageNet pretrained weights
+#
+# Used for both conditions in the interior-weighted deep supervision experiment.
+# The only difference between conditions is the --mode flag passed to train_bads.py.
+#
+# Condition A (baseline):
+#   PYTHONPATH=. python scripts/train_bads.py \
+#       --cfg   configs/experiments/resnet50_ppm_10epoch.yaml \
+#       --mode  none \
+#       --output-dir experiments/baseline_scratch
+#
+# Condition B (interior-weighted):
+#   PYTHONPATH=. python scripts/train_bads.py \
+#       --cfg   configs/experiments/resnet50_ppm_10epoch.yaml \
+#       --mode  interior \
+#       --alpha 3 \
+#       --output-dir experiments/interior_weighted_alpha3
+
+MODEL:
+  arch_encoder: resnet50dilated
+  arch_decoder: ppm_deepsup
+  fc_dim: 2048
+  weights_encoder: ""   # empty = ImageNet pretrained (downloaded automatically)
+  weights_decoder: ""   # empty = random initialisation
+
+DATASET:
+  root_dataset: ./data/ADEChallengeData2016
+  list_train: ./data/training.odgt
+  list_val: ./data/validation.odgt
+  num_class: 150
+  imgSizes: [300, 375, 450, 525, 600]
+  imgMaxSize: 1000
+  padding_constant: 8
+  segm_downsampling_rate: 8
+  random_flip: True
+
+TRAIN:
+  batch_size_per_gpu: 2
+  num_epoch: 5           # LR decays to 0 over these 5 epochs
+  start_epoch: 1
+  epoch_iters: 1000      # 5 x 1000 = 5,000 total iterations (~30 min on A100)
+  optim: SGD
+  lr_encoder: 0.02
+  lr_decoder: 0.02
+  lr_pow: 0.9
+  beta1: 0.9
+  weight_decay: 1.0e-4
+  deep_sup_scale: 0.4
+  fix_bn: False
+  workers: 8
+  disp_iter: 20
+
+VAL:
+  visualize: False
+  checkpoint: epoch_5.pth
